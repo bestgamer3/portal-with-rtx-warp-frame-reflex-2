@@ -1,0 +1,38 @@
+Portal RTX Alpha50 - Coverage Safe Test
+=======================================
+Requires working installed Alpha48 renderer (same as Alpha49).
+No rebuild, DLL replacement, source checkout edit, or installation.
+
+1. Close Portal RTX. Extract the entire folder next to Alpha48.
+2. Optional: CHECK_ALPHA50.cmd verifies the renderer and shaders.
+3. LAUNCH_ALPHA50.cmd: primary test. If prompted select existing
+   built Alpha34, PortalRTX game and installed Alpha48 directories.
+4. Start New Game, then press F8 in gameplay to arm Frame Warp.
+5. Test slow and fast turns with the same quality/FG settings.
+6. Close game and send the ZIP saved under Alpha50/logs.
+7. If residual tearing remains, repeat using
+   LAUNCH_ALPHA50_DIAGNOSTIC.cmd. Again press F8 after loading.
+   This keeps the native warp submission path and fixed crop but
+   deliberately uses identity projection, i.e. NO mouse-look
+   correction from the shader. It is not a latency improvement mode.
+   If tearing disappears, the reprojection is implicated; if it
+   remains, investigate native presentation, transitions or HUD.
+   Also compare F8 OFF in gameplay; that bypasses native warp.
+8. Rollback: close game and run Alpha49 or Alpha48 launcher.
+
+Primary shader replaces the non-projective local edge fit entirely.
+A single camera-wide homography prevents out-of-bounds samples and
+preserves straight lines. Full correction when coverage permits;
+otherwise reduce the global transform strength smoothly. Partial
+strength is a projective approximation, not exact fractional camera
+rotation. No per-pixel color crossfade or edge squeezing. Malformed
+transforms fall back globally to the identity map. No new texture
+fetches or dispatches. HUD and aim mark handling remain unchanged.
+25% fixed gameplay reserve stays; normal startup menu FOV and
+visible-cursor bypass remain; software-cursor menus may need F8 OFF.
+Prediction 2600 us, wake 1400 us, FIFO and FG settings unchanged.
+Large turns may feel less responsive because correction is limited.
+This test targets reprojected scene seams, not actual display signal
+tearing or missing source geometry. Native skipped warp and
+presentation behavior remains unchanged. No promise of zero tearing,
+zero latency, or completely stable mouse responsiveness.

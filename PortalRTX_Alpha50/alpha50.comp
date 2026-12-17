@@ -1,0 +1,260 @@
+#version 450
+// PortalRTX Alpha50 Coverage Safe. Alpha17 uses three padded rows of a rotation
+// homography and the existing 8 by 8 dispatch. No history or depth buffer.
+layout(local_size_x=8,local_size_y=8) in;
+layout(set=0,binding=0) uniform sampler2D sourceImage;
+layout(set=0,binding=1,rgba8) uniform writeonly image2D targetImage;
+layout(push_constant) uniform Camera { vec4 r0; vec4 r1; vec4 r2; } camera;
+
+// Exact fixed-scale inverse rotational projection. The scale is constant
+// for the entire launch profile, including the identity reserve fallback.
+// No dynamic fit or clamping of the aim center.
+// Alpha45: the existing native 15% reserve enables the identity-copy
+// path. Only its tagged 0.85 push constant is extended here; the same
+// effective projection scale applies to regular and identity warps.
+float fixedScale() {
+    if(camera.r1.w!=42.0) return 1.0;
+    if(abs(camera.r2.w-0.85)<0.0001) return 0.75;
+    return clamp(camera.r2.w,0.85,1.0);
+}
+// One camera-uniform projective map for the WHOLE image. No local
+// edge squeezing or mix of original and warped scenery.
+// All constraints are linear in strength and homogeneous position.
+// Interpolating I and H preserves straight lines; for partial strength
+// it is a projective approximation, not an exact fractional rotation.
+shared vec3 safeR0,safeR1,safeR2;
+shared float strength50;
+bool finite3(vec3 v){ return !any(isnan(v)) && !any(isinf(v)); }
+float constrain50(float limit,float a,float b){
+    if(b<a) return min(limit,max(a,0.0)/max(a-b,1e-20));
+    return limit;
+}
+void prepare50(vec2 edge){
+    if(gl_LocalInvocationIndex==0u){
+        const vec3 I0=vec3(1,0,0),I1=vec3(0,1,0),I2=vec3(0,0,1);
+        safeR0=I0;safeR1=I1;safeR2=I2;strength50=0.0;
+        #ifndef ALPHA50_IDENTITY
+        vec3 r0=camera.r0.xyz,r1=camera.r1.xyz,r2=camera.r2.xyz;
+        if(finite3(r0)&&finite3(r1)&&finite3(r2)&&r2.z>1e-6){
+            // Normalize projective scale so the source center has w=1.
+            r0/=r2.z;r1/=r2.z;r2/=r2.z;
+            if(finite3(r0)&&finite3(r1)&&finite3(r2)&&
+               all(lessThan(abs(r0),vec3(1000.0)))&&
+               all(lessThan(abs(r1),vec3(1000.0)))&&
+               all(lessThan(abs(r2),vec3(1000.0)))){
+                float scale=fixedScale();
+                vec2 e=max(edge*scale,edge-vec2(0.0001));
+                float limit=2.0;
+                for(int i=0;i<4;++i){
+                    vec2 signXY=vec2((i&1)==0?-1.0:1.0,(i&2)==0?-1.0:1.0);
+                    vec3 s=vec3(edge*scale*signXY,1.0);
+                    vec3 h=vec3(dot(r0,s),dot(r1,s),dot(r2,s));
+                    limit=constrain50(limit,0.96,h.z-0.04);
+                    limit=constrain50(limit,e.x-s.x,e.x*h.z-h.x);
+                    limit=constrain50(limit,e.x+s.x,e.x*h.z+h.x);
+                    limit=constrain50(limit,e.y-s.y,e.y*h.z-h.y);
+                    limit=constrain50(limit,e.y+s.y,e.y*h.z+h.y);
+                }
+                // Conservative smooth minimum around full strength.
+                float k=max(0.06-abs(limit-1.0),0.0);
+                float t=clamp(min(1.0,limit)-k*k/0.24,0.0,1.0);
+                vec3 a=mix(I0,r0,t),b=mix(I1,r1,t),c=mix(I2,r2,t);
+                // Reject malformed or singular candidates globally, never
+                // by switching individual pixels to another source image.
+                float det=dot(a,cross(b,c));
+                if(det>1e-5 && finite3(a)&&finite3(b)&&finite3(c)){
+                    safeR0=a;safeR1=b;safeR2=c;strength50=t;
+                }
+            }
+        }
+        #endif
+    }
+    barrier();
+}
+vec2 sourcePoint50(vec2 ndc){
+    vec3 p=vec3(ndc.x*fixedScale(),-ndc.y*fixedScale(),1.0);
+    return vec2(dot(safeR0,p),-dot(safeR1,p))/dot(safeR2,p);
+}
+
+// Alpha34 draws the status panel before the warp. Its copy step keeps the
+// real HUD fixed. Handle only the displaced duplicate in the source image.
+// These constants come from the ImGui background IM_COL32(11,15,19,225).
+const float through=30.0/255.0;
+const vec3 tint=(225.0/255.0)*vec3(11.0,15.0,19.0)/255.0;
+float peak(vec3 v) { return max(max(v.x,v.y),v.z); }
+bool panelVisible(ivec2 org,ivec2 end,out vec3 bias) {
+    ivec2 pts[4]=ivec2[4](org+ivec2(3,14),end-ivec2(4,13),
+                ivec2((org.x+end.x)/2,org.y+2),ivec2(org.x+12,end.y-3));
+    const ivec2 offsets[4]=ivec2[4](ivec2(-6,0),ivec2(6,0),ivec2(0,-5),ivec2(0,5));
+    int edges=0;
+    int validPoints=0;
+    float weight=0.0;
+    bias=vec3(0.0);
+    for(int i=0;i<4;++i) {
+        vec3 rgb=texelFetch(sourceImage,pts[i],0).rgb;
+        vec3 outer=texelFetch(sourceImage,pts[i]+offsets[i],0).rgb;
+        if(any(greaterThan(rgb,vec3(0.205,0.220,0.235))) || rgb.b+0.02<rgb.r ||
+           peak(rgb)<0.02) continue;
+        validPoints++;
+        if(peak(abs(rgb-outer))>0.045) edges++;
+        vec3 err=rgb-(tint+outer*through);
+        float w=1.0-smoothstep(0.007,0.023,peak(abs(err)));
+        bias+=w*err;
+        weight+=w;
+    }
+    bias=clamp(bias/max(weight,1.0),vec3(-0.020),vec3(0.020));
+    return validPoints>=3 && edges>=2 && (weight>0.30 || validPoints==4);
+}
+vec4 gapPixel(ivec2 xy,vec3 bias) {
+    vec3 c=texelFetch(sourceImage,xy,0).rgb;
+    vec3 raw=(c-tint-bias)/through;
+    vec3 scene=clamp(raw,vec3(0.0),vec3(1.0));
+    // Reject text and other colors inconsistent with the panel background.
+    float valid=1.0-smoothstep(0.028,0.120,peak(abs(raw-scene)));
+    return vec4(scene*valid,valid);
+}
+vec4 sampleGap(float x,float y,vec3 bias) {
+    // Classify before interpolation so a partly sampled glyph cannot
+    // become a valid but much brighter background estimate.
+    ivec2 xy=ivec2(floor(x-0.5),floor(y));
+    return mix(gapPixel(xy,bias),gapPixel(xy+ivec2(1,0),bias),fract(x-0.5));
+}
+vec4 sampleScene(vec2 px,vec2 size,ivec2 extent) {
+    ivec2 panel=min(ivec2(316,200),extent/3);
+    ivec2 org=ivec2(extent.x-8-panel.x,8);
+    ivec2 end=org+panel;
+    vec2 p0=vec2(org),p1=vec2(end);
+    if(camera.r0.w>0.5 && extent.x>=320 && extent.y>=200 && all(greaterThan(px,p0-0.5)) &&
+       all(lessThan(px,p1+0.5))) {
+        vec3 bias;
+        if(panelVisible(org,end,bias)) {
+            // Reconstruct low-frequency background through the blank
+            // spaces between text rows. Occluded glyphs cannot be recovered.
+            float stepY=(float(panel.y)-12.0)/12.0;
+            float line=clamp(floor((px.y-p0.y-5.0)/stepY),0.0,11.0);
+            float y0=floor(6.0+line*stepY)+p0.y-0.5;
+            float y1=floor(6.0+(line+1.0)*stepY)+p0.y-0.5;
+            float x=clamp(px.x,p0.x+2.5,p1.x-2.5);
+            vec4 a=sampleGap(x,y0,bias);
+            vec4 b=sampleGap(x,y1,bias);
+            vec4 blend=mix(a,b,clamp((px.y-y0)/(y1-y0),0.0,1.0));
+            // Alpha38 used only every 15th or 16th row, which left
+            // stretched light bars next to the panel. Invert its background
+            // on the original subpixel footprint. Keep the row estimate
+            // as a fallback where letters cover the source.
+            float y=clamp(px.y,p0.y+2.5,p1.y-2.5);
+            float row=floor(y-0.5)+0.5;
+            vec4 direct=mix(sampleGap(x,row,bias),sampleGap(x,row+1.0,bias),y-row);
+            // Thin antialiased HUD glyphs can decode to a valid, but much
+            // brighter background. Compare to the neighboring gap rows
+            // before trusting direct reconstruction; no new texture reads.
+            vec3 rowEstimate=blend.rgb/max(blend.a,1e-5);
+            vec3 directEstimate=direct.rgb/max(direct.a,1e-5);
+            float glyphResidual=peak(max(directEstimate-rowEstimate,vec3(0.0)));
+            float confidence=1.0-smoothstep(0.06,0.20,glyphResidual);
+            float cleanWeight=mix(1.0,confidence,smoothstep(0.10,0.80,blend.a));
+            blend=mix(blend,direct,smoothstep(0.12,0.92,direct.a)*cleanWeight);
+            // A narrow join to actual scenery on all four sides. Nearest
+            // perimeter pixels also supply a fallback for rejected gaps.
+            vec4 d=vec4(px-p0,p1-px);
+            float side=min(min(d.x,d.z),min(d.y,d.w));
+            vec2 s=clamp(px,p0+0.5,p1-0.5);
+            if(side==d.x) s.x=p0.x-0.5;
+            else if(side==d.z) s.x=p1.x+0.5;
+            else if(side==d.y) s.y=p0.y-0.5;
+            else s.y=p1.y+0.5;
+            vec3 nearby=textureLod(sourceImage,s/size,0.0).rgb;
+            vec3 estimate=blend.rgb/max(blend.a,1e-5);
+            float weight=smoothstep(-0.5,5.0,side)*smoothstep(0.0,0.35,blend.a);
+            return vec4(mix(nearby,estimate,weight),1.0);
+        }
+    }
+    return textureLod(sourceImage,px/size,0.0);
+}
+
+// The source can contain four tiny pale marks and the destination needs
+// the same marks at screen center. Detect only isolated local peaks in
+// the reticle footprint. Lines that continue on either axis stay intact.
+float brightness(vec3 v) { return dot(v,vec3(0.25,0.60,0.15)); }
+float aimMark(ivec2 p,vec2 size,vec3 rgb,out vec3 restore) {
+    restore=rgb;
+    vec2 d=abs(vec2(p)+0.5-0.5*size);
+    float r=max(d.x,d.y);
+    if(r>17.0 || min(d.x,d.y)>3.5 || (r>2.5 && r<6.5)) return 0.0;
+    float v=brightness(rgb);
+    if(v<0.42 || peak(rgb)-min(rgb.r,min(rgb.g,rgb.b))>0.19) return 0.0;
+    vec3 l=texelFetch(sourceImage,p-ivec2(3,0),0).rgb;
+    vec3 h=texelFetch(sourceImage,p+ivec2(3,0),0).rgb;
+    vec3 t=texelFetch(sourceImage,p-ivec2(0,3),0).rgb;
+    vec3 b=texelFetch(sourceImage,p+ivec2(0,3),0).rgb;
+    float peakNeighbor=max(max(brightness(l),brightness(h)),max(brightness(t),brightness(b)));
+    restore=0.5*(peak(abs(l-h))<peak(abs(t-b))?l+h:t+b);
+    return smoothstep(0.08,0.21,v-peakNeighbor);
+}
+vec4 sceneTexel(ivec2 p,vec2 size,float displaced) {
+    vec4 raw=texelFetch(sourceImage,p,0);
+    vec3 fill;
+    float mark=aimMark(p,size,raw.rgb,fill);
+    return vec4(mix(raw.rgb,fill,mark*displaced),raw.a);
+}
+vec4 nearCenter(vec2 px,vec2 size,float displaced) {
+    // Filter after removing the displaced mark so its fringe follows it.
+    ivec2 p=ivec2(floor(px-0.5));
+    vec2 f=fract(px-0.5);
+    vec4 a=sceneTexel(p,size,displaced);
+    vec4 b=sceneTexel(p+ivec2(1,0),size,displaced);
+    vec4 c=sceneTexel(p+ivec2(0,1),size,displaced);
+    vec4 d=sceneTexel(p+ivec2(1,1),size,displaced);
+    return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
+}
+// Compose the existing latency panel over the already warped scene.
+ // Fully opaque text is retained; translucent background follows the scene.
+ // If detection fails keep the original rectangle as a conservative fallback.
+vec4 composePanel(vec4 scene,ivec2 p,vec2 size,ivec2 extent) {
+    if(camera.r0.w<0.5 || extent.x<320 || extent.y<200) return scene;
+    ivec2 panel=min(ivec2(316,200),extent/3);
+    ivec2 org=ivec2(extent.x-8-panel.x,8),end=org+panel;
+    if(any(lessThan(p,org)) || any(greaterThanEqual(p,end))) return scene;
+    vec4 raw=texelFetch(sourceImage,p,0);
+    vec3 bias;
+    if(!panelVisible(org,end,bias)) return raw;
+    // Raw RGBA8 includes background and glyphs already. Estimate how
+    // much of the pixel is a glyph from its brightness beyond the range
+    // of the tinted background. Preserve this residual as UI.
+    vec3 base=tint+through*scene.rgb;
+    vec3 maxBackground=tint+through;
+    float ink=smoothstep(0.0,0.16,peak(max(raw.rgb-maxBackground,vec3(0.0))));
+    vec3 corrected=mix(base,raw.rgb,ink);
+    // Respect rounded corners at the original overlay location.
+    vec2 local=vec2(p-org)+0.5;
+    vec2 corner=max(vec2(4.0)-min(local,vec2(panel)-local),vec2(0.0));
+    float coverage=1.0-smoothstep(3.5,4.5,length(corner));
+    return vec4(mix(scene.rgb,corrected,coverage),scene.a);
+}
+void main() {
+    ivec2 p=ivec2(gl_GlobalInvocationID.xy);
+    ivec2 extent=imageSize(targetImage);
+    vec2 size=vec2(extent), edge=1.0-1.0/size;
+    prepare50(edge);
+    if(any(greaterThanEqual(p,extent))) return;
+    vec2 px=vec2(p)+0.5;
+    vec2 ndc=2.0*(px/size)-1.0;
+    vec2 unbounded=sourcePoint50(ndc);
+    // Clamp is only for floating-point roundoff at the final texel.
+    vec2 q=clamp(unbounded,-edge,edge);
+    vec2 sourcePx=(0.5*q+0.5)*size;
+    bool largeEnough=min(extent.x,extent.y)>=56;
+    float displaced=smoothstep(0.25,1.75,length(sourcePx-px));
+    vec4 scene;
+    if(largeEnough && all(lessThan(abs(sourcePx-size*0.5),vec2(19.0))))
+        scene=nearCenter(sourcePx,size,displaced);
+    else scene=sampleScene(sourcePx,size,extent);
+    if(largeEnough && all(lessThan(abs(px-size*0.5),vec2(19.0)))) {
+        vec4 raw=texelFetch(sourceImage,p,0);
+        vec3 fill;
+        float mark=aimMark(p,size,raw.rgb,fill);
+        scene=mix(scene,raw,mark*displaced);
+    }
+    scene=composePanel(scene,p,size,extent);
+    imageStore(targetImage,p,scene);
+}

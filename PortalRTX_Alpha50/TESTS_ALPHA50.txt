@@ -1,0 +1,23 @@
+Offline verification
+====================
+Shaderc Vulkan 1.1 / SPIR-V 1.3 compilation: both primary and diagnostic pass.
+Mesa llvmpipe software GLSL tests:
+- 219 synthetic rotation cases (65-125 degree horizontal FOV, varied
+  yaw/pitch/roll): 20 full correction, 199 limited correction.
+- All tested coordinates finite and inside texel-center bounds.
+- Maximum error vs single global homography 2.8511e-7 NDC.
+- Minimum sampled Jacobian determinant 2.0975e-5 (positive).
+- Minimum strength 0.17345 on stressed turns; the underlying prediction
+  is unchanged, but large rotations can lose a substantial fraction
+  of visual correction. These cases are not gameplay frequencies.
+- Four malformed matrices: finite bounded output.
+- 121-step pitch sweep: max adjacent coordinate delta 0.00790 NDC
+  for 0.2 degree increments. No proof of temporal behavior in gameplay.
+- Zero-motion image identical to Alpha49; six synthetic HUD cases pass.
+- Diagnostic mapping unchanged under four rotation cases.
+Python CLI check and mocked Alpha48 installation journal, rejection of
+changed DLL and prior journal, full launch environment parity except
+shader, log paths and unique input mapping.
+No Windows execution, actual FPS, input-to-photon latency, monitor
+scanout or frame generation integration testing. No true overscan.
+Native renderer is unchanged, including its skipped warp behavior.

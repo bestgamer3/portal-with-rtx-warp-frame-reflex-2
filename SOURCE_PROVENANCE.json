@@ -1,0 +1,190 @@
+{
+  "renderer-overlay/src/dxvk/rtx_render/rtx_reflex2_alpha02_input.h": {
+    "origin": "Local renderer snapshot (src.zip), src/dxvk/rtx_render/rtx_reflex2_alpha02_input.h",
+    "sha256": "8d8885fb777a0156bbfdfd48e5f7da624116bd2b1ff0ba72683abcc5cc3e608c"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_reflex2_alpha03_hud.h": {
+    "origin": "Local renderer snapshot (src.zip), src/dxvk/rtx_render/rtx_reflex2_alpha03_hud.h",
+    "sha256": "145c769e86b8e4478ff4a322bdcc37e153c6176453719a204df31273eef8296e"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_reflex2_alpha06_math.h": {
+    "origin": "Local renderer snapshot (src.zip), src/dxvk/rtx_render/rtx_reflex2_alpha06_math.h",
+    "sha256": "1e32e9673373027d2ee200b251c122c0ba706b6aa8a0b2ee8b3ebce8176d7527"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_reflex2_alpha06_reader.h": {
+    "origin": "Local renderer snapshot (src.zip), src/dxvk/rtx_render/rtx_reflex2_alpha06_reader.h",
+    "sha256": "3f1318791b4d0ac859893f31e1f31d79e90f3fbc720303acc50a120694544f03"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_reflex2_alpha09_math.h": {
+    "origin": "Local renderer snapshot (src.zip), src/dxvk/rtx_render/rtx_reflex2_alpha09_math.h",
+    "sha256": "01715ba771af37607751589f126e60d0adcfcd2a43802ec78762b00ff22802d9"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_reflex2_alpha10_input.h": {
+    "origin": "Local renderer snapshot (src.zip), src/dxvk/rtx_render/rtx_reflex2_alpha10_input.h",
+    "sha256": "1713f8825c5c46a4e8b89c1c1539b5d1d8503fa49cbc76e2cf7f8fb229082384"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_reflex2_alpha11.h": {
+    "origin": "Local renderer snapshot (src.zip), src/dxvk/rtx_render/rtx_reflex2_alpha11.h",
+    "sha256": "1da2a8d04834354cc35a116df54963a57de7ae9538086389326ff4e45b91cd94"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_reflex2_alpha12.h": {
+    "origin": "Local renderer snapshot (src.zip), src/dxvk/rtx_render/rtx_reflex2_alpha12.h",
+    "sha256": "ff00623f29c3e407e2e989c1e52e7bc45445ebfe00443bf7dfd2d0a66cd6ffca"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_reflex2_alpha13.h": {
+    "origin": "Local renderer snapshot (src.zip), src/dxvk/rtx_render/rtx_reflex2_alpha13.h",
+    "sha256": "4bb4bcc862a48837eff66deab6b9b0506ba3cb1a2dd80996d03059a4ba928efa"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_reflex2_alpha14.h": {
+    "origin": "Local renderer snapshot (src.zip), src/dxvk/rtx_render/rtx_reflex2_alpha14.h",
+    "sha256": "06f9217bbe0a76c9643f1071f99c129e320f5d6b19f9e7f3403efb9da9644aa7"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_reflex2_test08.h": {
+    "origin": "Local renderer snapshot (src.zip), src/dxvk/rtx_render/rtx_reflex2_test08.h",
+    "sha256": "29a7d21f9f1a3d15cf951bf21eb78b0683514d618608cd1307d1846d9f39e287"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_ngx_wrapper.cpp": {
+    "origin": "Local renderer snapshot (src.zip), modified upstream integration; copyright header preserved",
+    "sha256": "836f786cd814415ee0899cbe34cca3b48abc97a95f40c2820598665cd625e4ef"
+  },
+  "renderer-overlay/src/dxvk/imgui/dxvk_imgui.cpp": {
+    "origin": "Local renderer snapshot (src.zip), modified upstream integration; copyright header preserved",
+    "sha256": "90f2078fc22bce0add49509122628f3141d0a42a81b59568351d44a4c32ef2e1"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_reflex2_test07.inl": {
+    "origin": "Alpha17 independent camera warp kit, Alpha17_IndependentCameraWarp/snapshot_repair/src/dxvk/rtx_render/rtx_reflex2_test07.inl",
+    "sha256": "3fbbcfbe605d81d75164f3b3ddd295ec28af923aac800c55fc529b3ed07fb485"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_reflex2_alpha17_math.h": {
+    "origin": "Alpha17 independent camera warp kit, Alpha17_IndependentCameraWarp/patch/src/dxvk/rtx_render/rtx_reflex2_alpha17_math.h",
+    "sha256": "351b33f42c9a5ff7ea3a13690e06e5913f385eb4e613a29494bc4b4ffa4a1672"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_reflex2_alpha17_gpu.inl": {
+    "origin": "Alpha17 independent camera warp kit, Alpha17_IndependentCameraWarp/patch/src/dxvk/rtx_render/rtx_reflex2_alpha17_gpu.inl",
+    "sha256": "94fd81778bc36c44f4111552510b1fe8402807f8ecb7f98ebf3cf50881415eea"
+  },
+  "renderer-overlay/src/vulkan/vulkan_presenter.cpp": {
+    "origin": "PortalRTX_Alpha34/patch/src/vulkan/vulkan_presenter.cpp",
+    "sha256": "24169c8c2a509ae26a3c2e5278867543f3f13cb4472e9be214de117ea7768c0b"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_dlfg.h": {
+    "origin": "PortalRTX_Alpha34/patch/src/dxvk/rtx_render/rtx_dlfg.h",
+    "sha256": "ff86f359edd6699272e10db418d32ec23f2e277640b089aa2c80e15808b309b1"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_dlfg.cpp": {
+    "origin": "PortalRTX_Alpha34/patch/src/dxvk/rtx_render/rtx_dlfg.cpp",
+    "sha256": "e5acd9e365ed70e40bebc61b5d1d43636df3582b60e7ede15abc5357f297b7e9"
+  },
+  "renderer-overlay/src/dxvk/rtx_render/rtx_reflex2_test08.inl": {
+    "origin": "PortalRTX_Alpha48/patch/src/dxvk/rtx_render/rtx_reflex2_test08.inl",
+    "sha256": "59ac54086a0a7a53dcf10b6ef49ecbccf5c914149c68c4f2611ea76f4b72efa8"
+  },
+  "mouse-helper/alpha25_mouse.cpp": {
+    "origin": "PortalRTX_Alpha34/alpha25_mouse.cpp",
+    "sha256": "6e65d330aef30159ffc3e15dda7748f400f20db0b6e47e0e5d6c03adf6d1dd3a"
+  },
+  "mouse-helper/alpha25_focus_policy.h": {
+    "origin": "PortalRTX_Alpha34/alpha25_focus_policy.h",
+    "sha256": "f19384ce3be9fd562610323ba3cd6ceb0138ade3f28b559bbc4f96c281e25ef1"
+  },
+  "mouse-helper/rtx_reflex2_alpha02_input.h": {
+    "origin": "PortalRTX_Alpha34/rtx_reflex2_alpha02_input.h",
+    "sha256": "8d8885fb777a0156bbfdfd48e5f7da624116bd2b1ff0ba72683abcc5cc3e608c"
+  },
+  "mouse-helper/rtx_reflex2_alpha10_input.h": {
+    "origin": "PortalRTX_Alpha34/rtx_reflex2_alpha10_input.h",
+    "sha256": "1713f8825c5c46a4e8b89c1c1539b5d1d8503fa49cbc76e2cf7f8fb229082384"
+  },
+  "mouse-helper/rtx_reflex2_alpha11.h": {
+    "origin": "PortalRTX_Alpha34/rtx_reflex2_alpha11.h",
+    "sha256": "1da2a8d04834354cc35a116df54963a57de7ae9538086389326ff4e45b91cd94"
+  },
+  "PortalRTX_Alpha50/alpha50_identity.spv": {
+    "origin": "PortalRTX_Alpha50/alpha50_identity.spv",
+    "sha256": "2fe0895fb3f12c27c04997a6c14e58febd161a536f192b78234fb8035f30e07e"
+  },
+  "PortalRTX_Alpha50/alpha50_identity.comp": {
+    "origin": "PortalRTX_Alpha50/alpha50_identity.comp",
+    "sha256": "082233973c9ac75416738181bf94db792c3935f4edc130774e0eff7763e9795c"
+  },
+  "PortalRTX_Alpha50/LAUNCH_ALPHA50_DIAGNOSTIC.cmd": {
+    "origin": "PortalRTX_Alpha50/LAUNCH_ALPHA50_DIAGNOSTIC.cmd",
+    "sha256": "6ea4ffd24eb63ca32c539cb492424ec08f51a687b7f1aa5cd6bbfb3b0d141779"
+  },
+  "PortalRTX_Alpha50/CHECK_ALPHA50.cmd": {
+    "origin": "PortalRTX_Alpha50/CHECK_ALPHA50.cmd",
+    "sha256": "89f29dac0baf951ebf3b494214dfeb1f5144a917cfbc9a1c118de7645e4f5ada"
+  },
+  "PortalRTX_Alpha50/alpha50.py": {
+    "origin": "PortalRTX_Alpha50/alpha50.py (public path defaults only)",
+    "sha256": "adc6aaf28cad4fbbefe6058f1b9685df4449e52a0e6bd783212d236e0ac17f90"
+  },
+  "PortalRTX_Alpha50/alpha50.spv": {
+    "origin": "PortalRTX_Alpha50/alpha50.spv",
+    "sha256": "98edddf46c0875156a14b67ae5539472fc4ff467acd38beb7b9e634b1fabaf12"
+  },
+  "PortalRTX_Alpha50/LAUNCH_ALPHA50.cmd": {
+    "origin": "PortalRTX_Alpha50/LAUNCH_ALPHA50.cmd",
+    "sha256": "3c9c9bff54cd1fe8c760dd8aa6b9adc04d7a91ab2fc7b5b714075b101d985168"
+  },
+  "PortalRTX_Alpha50/Alpha50-coverage-safe.diff": {
+    "origin": "PortalRTX_Alpha50/Alpha50-coverage-safe.diff",
+    "sha256": "4677e3acbe9996878cfb44be7f940e610801b329142e9eac53a377bd962ba0d0"
+  },
+  "PortalRTX_Alpha50/START_HERE_ALPHA50.txt": {
+    "origin": "PortalRTX_Alpha50/START_HERE_ALPHA50.txt",
+    "sha256": "3a44658d6332c0b3d61ed0e928cb504e9fda9d2c1e8a9f02beae500fa5eed7d9"
+  },
+  "PortalRTX_Alpha50/TESTS_ALPHA50.txt": {
+    "origin": "PortalRTX_Alpha50/TESTS_ALPHA50.txt",
+    "sha256": "f231c75ea0d70bca72dbf91811f46a1650b6654d0f82b1094a186b47528b230b"
+  },
+  "PortalRTX_Alpha50/alpha50.comp": {
+    "origin": "PortalRTX_Alpha50/alpha50.comp",
+    "sha256": "afeb887a469123247187558a76fc46418abebe0a6afafbeaaa018735d8d45bb9"
+  },
+  "PortalRTX_Alpha51/alpha50_identity.spv": {
+    "origin": "PortalRTX_Alpha51/alpha50_identity.spv",
+    "sha256": "2fe0895fb3f12c27c04997a6c14e58febd161a536f192b78234fb8035f30e07e"
+  },
+  "PortalRTX_Alpha51/alpha50_identity.comp": {
+    "origin": "PortalRTX_Alpha51/alpha50_identity.comp",
+    "sha256": "082233973c9ac75416738181bf94db792c3935f4edc130774e0eff7763e9795c"
+  },
+  "PortalRTX_Alpha51/LAUNCH_ALPHA51_DIAGNOSTIC.cmd": {
+    "origin": "PortalRTX_Alpha51/LAUNCH_ALPHA51_DIAGNOSTIC.cmd",
+    "sha256": "85ab9acb31e65e0b8644877c8730d6af7336a5aad029ccc955feba63b17ce0bd"
+  },
+  "PortalRTX_Alpha51/alpha50.spv": {
+    "origin": "PortalRTX_Alpha51/alpha50.spv",
+    "sha256": "98edddf46c0875156a14b67ae5539472fc4ff467acd38beb7b9e634b1fabaf12"
+  },
+  "PortalRTX_Alpha51/alpha51.py": {
+    "origin": "PortalRTX_Alpha51/alpha51.py (public path defaults only)",
+    "sha256": "d2b61f444e255a447d51d62277cedc04898f9d24fb6cc37e390b42a23c4edae5"
+  },
+  "PortalRTX_Alpha51/LAUNCH_ALPHA51.cmd": {
+    "origin": "PortalRTX_Alpha51/LAUNCH_ALPHA51.cmd",
+    "sha256": "9a86f3e616289513f0ce8220164c04f5e1cb4629225292f9f5348587f315d67c"
+  },
+  "PortalRTX_Alpha51/LAUNCH_ALPHA51_LATE_WAKE.cmd": {
+    "origin": "PortalRTX_Alpha51/LAUNCH_ALPHA51_LATE_WAKE.cmd",
+    "sha256": "e0f160b65e7fffa50f82dba187348fa23dfc325ac2f280eb2cd88e9170f146b9"
+  },
+  "PortalRTX_Alpha51/LAUNCH_ALPHA51_BASELINE.cmd": {
+    "origin": "PortalRTX_Alpha51/LAUNCH_ALPHA51_BASELINE.cmd",
+    "sha256": "47f99b6aac58921607f275ea21ec07ae75d1a0a87145cdcb638449ba7a114f2b"
+  },
+  "PortalRTX_Alpha51/CHECK_ALPHA51.cmd": {
+    "origin": "PortalRTX_Alpha51/CHECK_ALPHA51.cmd",
+    "sha256": "8b7502a9373c27a6ff294bc683d82b6a59676e9f7141f3ce7c2e13f0395f8e47"
+  },
+  "PortalRTX_Alpha51/alpha50.comp": {
+    "origin": "PortalRTX_Alpha51/alpha50.comp",
+    "sha256": "afeb887a469123247187558a76fc46418abebe0a6afafbeaaa018735d8d45bb9"
+  },
+  "tests/fixtures/alpha49.comp": {
+    "origin": "PortalRTX_Alpha49/alpha49.comp",
+    "sha256": "ddb92830102adcda6933f625f8ae90a434143fa494ab843e0ff869b1300eda7a"
+  }
+}

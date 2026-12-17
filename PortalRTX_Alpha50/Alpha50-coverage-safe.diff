@@ -1,0 +1,233 @@
+--- alpha49.comp
++++ alpha50.comp
+@@ -1,5 +1,5 @@
+ #version 450
+-// PortalRTX Alpha49 Fine Edge Correction. Alpha17 uses three padded rows of a rotation
++// PortalRTX Alpha50 Coverage Safe. Alpha17 uses three padded rows of a rotation
+ // homography and the existing 8 by 8 dispatch. No history or depth buffer.
+ layout(local_size_x=8,local_size_y=8) in;
+ layout(set=0,binding=0) uniform sampler2D sourceImage;
+@@ -17,110 +17,64 @@
+     if(abs(camera.r2.w-0.85)<0.0001) return 0.75;
+     return clamp(camera.r2.w,0.85,1.0);
+ }
+-vec2 sourcePoint(vec2 ndc,vec2 edge) {
+-    vec3 p=vec3(ndc.x*fixedScale(),-ndc.y*fixedScale(),1.0);
+-    float w=dot(camera.r2.xyz,p);
+-    if(!(w>1e-6)) return vec2(10.0);
+-    vec2 uv=vec2(dot(camera.r0.xyz,p),-dot(camera.r1.xyz,p))/w;
+-    if(any(isnan(uv))||any(isinf(uv)))return vec2(10.0);
+-    return uv;
++// One camera-uniform projective map for the WHOLE image. No local
++// edge squeezing or mix of original and warped scenery.
++// All constraints are linear in strength and homogeneous position.
++// Interpolating I and H preserves straight lines; for partial strength
++// it is a projective approximation, not an exact fractional rotation.
++shared vec3 safeR0,safeR1,safeR2;
++shared float strength50;
++bool finite3(vec3 v){ return !any(isnan(v)) && !any(isinf(v)); }
++float constrain50(float limit,float a,float b){
++    if(b<a) return min(limit,max(a,0.0)/max(a-b,1e-20));
++    return limit;
+ }
+-
+-// Preserve the exact center and use a single source coordinate at the
+-// edges. One source sample avoids the double geometry of color blending.
+-// Bounds are camera-uniform and evaluated once per 8x8 workgroup.
+-#ifndef HUD_ONLY
+-shared vec2 min43,max43,center43;
+-shared uint fit43;
+-#ifndef GLOBAL_ONLY
+-// Fit along just the dominant overflow axis, using the intersection of
+-// the projected quadrilateral with each source-space scanline.
+-shared uint axis47;
+-shared float localWeight47;
+-shared vec4 slope47,offset47,sign47;
+-#endif
+-void prepareFit43(vec2 edge) {
++void prepare50(vec2 edge){
+     if(gl_LocalInvocationIndex==0u){
+-        min43=vec2(1e10);max43=vec2(-1e10);
+-        center43=sourcePoint(vec2(0.0),edge);
+-        fit43=all(lessThan(abs(center43),0.90*edge))?1u:0u;
+-        vec2 corners[4];
+-        const vec2 signs[4]=vec2[4](vec2(-1,-1),vec2(1,-1),vec2(1,1),vec2(-1,1));
+-        for(int i=0;i<4;++i){
+-            vec2 d=edge*signs[i];
+-            vec3 r=vec3(d.x*fixedScale(),-d.y*fixedScale(),1.0);
+-            float w=dot(camera.r2.xyz,r);
+-            if(!(w>0.04))fit43=0u; // avoid a projective pole
+-            vec2 q=sourcePoint(d,edge);
+-            corners[i]=q;
+-            min43=min(min43,q);max43=max(max43,q);
+-        }
+-        if(any(greaterThan(max(abs(min43),abs(max43)),vec2(8.0))))fit43=0u;
+-#ifndef GLOBAL_ONLY
+-        localWeight47=0.0;
+-        axis47=0u;
+-        slope47=offset47=sign47=vec4(0.0);
+-        if(fit43!=0u){
+-            vec2 excess=max(max(-min43,max43)-edge,vec2(0.0));
+-            axis47=excess.x>=excess.y?0u:1u;
+-            // Smoothly fade back to the proven separable fit when both
+-            // axes have similar overflow. At most one local axis is used.
+-            localWeight47=smoothstep(0.015,0.14,abs(excess.x-excess.y));
+-            for(int i=0;i<4;++i){
+-                vec2 a=corners[i],d=corners[(i+1)%4]-a;
+-                float den=axis47==0u?d.y:d.x;
+-                if(abs(den)>1e-5){
+-                    float num=axis47==0u?d.x:d.y;
+-                    slope47[i]=num/den;
+-                    offset47[i]=(axis47==0u?a.x:a.y)-slope47[i]*(axis47==0u?a.y:a.x);
+-                    sign47[i]=axis47==0u?sign(den):-sign(den);
++        const vec3 I0=vec3(1,0,0),I1=vec3(0,1,0),I2=vec3(0,0,1);
++        safeR0=I0;safeR1=I1;safeR2=I2;strength50=0.0;
++        #ifndef ALPHA50_IDENTITY
++        vec3 r0=camera.r0.xyz,r1=camera.r1.xyz,r2=camera.r2.xyz;
++        if(finite3(r0)&&finite3(r1)&&finite3(r2)&&r2.z>1e-6){
++            // Normalize projective scale so the source center has w=1.
++            r0/=r2.z;r1/=r2.z;r2/=r2.z;
++            if(finite3(r0)&&finite3(r1)&&finite3(r2)&&
++               all(lessThan(abs(r0),vec3(1000.0)))&&
++               all(lessThan(abs(r1),vec3(1000.0)))&&
++               all(lessThan(abs(r2),vec3(1000.0)))){
++                float scale=fixedScale();
++                vec2 e=max(edge*scale,edge-vec2(0.0001));
++                float limit=2.0;
++                for(int i=0;i<4;++i){
++                    vec2 signXY=vec2((i&1)==0?-1.0:1.0,(i&2)==0?-1.0:1.0);
++                    vec3 s=vec3(edge*scale*signXY,1.0);
++                    vec3 h=vec3(dot(r0,s),dot(r1,s),dot(r2,s));
++                    limit=constrain50(limit,0.96,h.z-0.04);
++                    limit=constrain50(limit,e.x-s.x,e.x*h.z-h.x);
++                    limit=constrain50(limit,e.x+s.x,e.x*h.z+h.x);
++                    limit=constrain50(limit,e.y-s.y,e.y*h.z-h.y);
++                    limit=constrain50(limit,e.y+s.y,e.y*h.z+h.y);
++                }
++                // Conservative smooth minimum around full strength.
++                float k=max(0.06-abs(limit-1.0),0.0);
++                float t=clamp(min(1.0,limit)-k*k/0.24,0.0,1.0);
++                vec3 a=mix(I0,r0,t),b=mix(I1,r1,t),c=mix(I2,r2,t);
++                // Reject malformed or singular candidates globally, never
++                // by switching individual pixels to another source image.
++                float det=dot(a,cross(b,c));
++                if(det>1e-5 && finite3(a)&&finite3(b)&&finite3(c)){
++                    safeR0=a;safeR1=b;safeR2=c;strength50=t;
+                 }
+             }
+         }
+-#endif
++        #endif
+     }
+     barrier();
+ }
+-// Alpha49 C2 monotone shoulder: exact below start, integrated smoothstep
+-// slope transition, then constant positive slope. Both joins have zero
+-// curvature, with the same endpoint, minimum slope and center as Alpha47. The extremal projected ray maps to
+-// the last source texel instead of being clamped or color-crossfaded.
+-float shoulder43(float v,float bound,float center,float edge){
+-    float over=max(bound-edge,0.0);
+-    if(over<1e-6)return v;
+-    float room=clamp(0.14*edge+0.35*over,0.14*edge,0.55*edge);
+-    room=min(room,max(0.04*edge,edge-max(center,0.0)-0.035*edge));
+-    float start=edge-room;
+-    if(v<=start)return v;
+-    float span=bound-start;
+-    float L=0.8*room;
+-    float slope=(room-0.5*L)/(span-0.5*L);
+-    float t=min(v-start,span);
+-    float k=min(t,L);
+-    // Integral of smoothstep(0,1,u) = u^3 - 0.5*u^4.
+-    float u=k/L;
+-    float bend=k*u*u*(1.0-0.5*u);
+-    return start+k-(1.0-slope)*bend+slope*max(t-L,0.0);
+-}
+-float fitAxis43(float v,float lo,float hi,float c,float e){
+-    if(v>=0.0)return shoulder43(v,hi,c,e);
+-    return -shoulder43(-v,-lo,-c,e);
+-}
+-#ifndef GLOBAL_ONLY
+-float localAxis47(float v,float crossValue,float lo,float hi,float c,float e){
+-    float localLo=lo,localHi=hi;
+-    vec4 x=slope47*crossValue+offset47;
+-    for(int i=0;i<4;++i){
+-        // Intersection with all four half-planes. A small margin avoids
+-        // underestimating coverage at the outermost texel.
+-        if(sign47[i]>0.0) localHi=min(localHi,x[i]+1e-5);
+-        else if(sign47[i]<0.0) localLo=max(localLo,x[i]-1e-5);
+-    }
+-    return fitAxis43(v,mix(lo,localLo,localWeight47),
+-                       mix(hi,localHi,localWeight47),c,e);
++vec2 sourcePoint50(vec2 ndc){
++    vec3 p=vec3(ndc.x*fixedScale(),-ndc.y*fixedScale(),1.0);
++    return vec2(dot(safeR0,p),-dot(safeR1,p))/dot(safeR2,p);
+ }
+-#endif
+-#endif
+ 
+ // Alpha34 draws the status panel before the warp. Its copy step keeps the
+ // real HUD fixed. Handle only the displaced duplicate in the source image.
+@@ -281,56 +235,20 @@
+     ivec2 p=ivec2(gl_GlobalInvocationID.xy);
+     ivec2 extent=imageSize(targetImage);
+     vec2 size=vec2(extent), edge=1.0-1.0/size;
+-#ifndef HUD_ONLY
+-    prepareFit43(edge);
+-#endif
++    prepare50(edge);
+     if(any(greaterThanEqual(p,extent))) return;
+     vec2 px=vec2(p)+0.5;
+     vec2 ndc=2.0*(px/size)-1.0;
+-    vec2 unbounded=sourcePoint(ndc,edge);
+-#ifndef HUD_ONLY
+-    bool single43=fit43!=0u;
+-    if(single43){
+-        vec2 raw=unbounded;
+-#ifndef GLOBAL_ONLY
+-        if(localWeight47>0.0 && axis47==0u)
+-            unbounded.x=localAxis47(raw.x,raw.y,min43.x,max43.x,center43.x,edge.x);
+-        else
+-#endif
+-            unbounded.x=fitAxis43(raw.x,min43.x,max43.x,center43.x,edge.x);
+-#ifndef GLOBAL_ONLY
+-        if(localWeight47>0.0 && axis47==1u)
+-            unbounded.y=localAxis47(raw.y,raw.x,min43.y,max43.y,center43.y,edge.y);
+-        else
+-#endif
+-            unbounded.y=fitAxis43(raw.y,min43.y,max43.y,center43.y,edge.y);
+-    }
+-#else
+-    bool single43=false;
+-#endif
++    vec2 unbounded=sourcePoint50(ndc);
++    // Clamp is only for floating-point roundoff at the final texel.
+     vec2 q=clamp(unbounded,-edge,edge);
+     vec2 sourcePx=(0.5*q+0.5)*size;
+     bool largeEnough=min(extent.x,extent.y)>=56;
+     float displaced=smoothstep(0.25,1.75,length(sourcePx-px));
+-    vec2 inside=(edge-abs(unbounded))*0.5*size;
+-    float coverage=single43?1.0:smoothstep(0.0,16.0,min(inside.x,inside.y));
+-    vec4 scene=vec4(0.0);
+-    if(coverage>0.0){
+-        if(largeEnough && all(lessThan(abs(sourcePx-size*0.5),vec2(19.0))))
+-            scene=nearCenter(sourcePx,size,displaced);
+-        else scene=sampleScene(sourcePx,size,extent);
+-    }
+-    // Outside the rendered frustum there are no valid reprojected pixels.
+-    // Blend to the same fixed-scale original picture inside a short strip.
+-    // Never stretch a border texel across the missing area.
+-    if(coverage<1.0){
+-        vec2 basePx=(0.5*ndc*fixedScale()+0.5)*size;
+-        vec4 base;
+-        if(largeEnough && all(lessThan(abs(basePx-size*0.5),vec2(19.0))))
+-            base=nearCenter(basePx,size,smoothstep(0.25,1.75,length(basePx-px)));
+-        else base=sampleScene(basePx,size,extent);
+-        scene=mix(base,scene,coverage);
+-    }
++    vec4 scene;
++    if(largeEnough && all(lessThan(abs(sourcePx-size*0.5),vec2(19.0))))
++        scene=nearCenter(sourcePx,size,displaced);
++    else scene=sampleScene(sourcePx,size,extent);
+     if(largeEnough && all(lessThan(abs(px-size*0.5),vec2(19.0)))) {
+         vec4 raw=texelFetch(sourceImage,p,0);
+         vec3 fill;

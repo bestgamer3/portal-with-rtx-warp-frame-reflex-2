@@ -1,0 +1,26 @@
+# Private runtime and machine configuration
+**/logs/
+**/backups/
+**/*-backup/
+**/.sentry-native/
+**/Alpha*-install.json
+**/Alpha33-build.json
+**/*-config.json
+**/*-source-state.json
+**/*-install-state.json
+.env
+.env.*
+*.log
+*.dmp
+*.zip
+*.mp4
+*.dll
+*.exe
+*.lib
+*.pdb
+*.obj
+*.o
+__pycache__/
+*.pyc
+_CompRelease_x64/
+build/

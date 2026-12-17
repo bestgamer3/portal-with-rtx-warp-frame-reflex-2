@@ -1,0 +1,10 @@
+GitHub export checks
+====================
+PASS 219 synthetic GLSL coverage projections on Mesa software rendering.
+PASS four malformed matrices and 121-step pitch sweep.
+PASS identity image parity and six HUD cases.
+PASS Python syntax on both public launchers.
+The primary shader and identity SPIR-V files were checked byte-identical
+to the corresponding original Alpha50 assets.
+Native renderer overlay is a reconstructed source snapshot, not verified
+to build from a clean upstream checkout. Windows gameplay untested.

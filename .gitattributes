@@ -1,0 +1,3 @@
+# Hash-checked historical files must retain original bytes.
+* -text
+*.spv binary
